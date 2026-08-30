@@ -9,6 +9,7 @@ import (
 
 	"io"
 	"net/http"
+	"net/url"
 
 	tgbotapi "github.com/go-telegram-bot-api/telegram-bot-api/v5"
 	"github.com/joho/godotenv"
@@ -66,7 +67,8 @@ func toNum(v any) (float64, error) {
 
 func checkErr(err error) {
 	if err != nil {
-		panic(err)
+		log.Println(err)
+		return
 	}
 }
 
@@ -76,8 +78,8 @@ func getWeather(weather WeatherResponse) (string) {
 	hum := weather.Main.Humidity
 	weatherDesc := weather.Weather[0].Description
 	weatherIcon := icon_map[weather.Weather[0].Icon]
-	return fmt.Sprintf("City: %s\nTempertarure: %g\nWeather: %s %s\nHumidity: %g%%\n",
-	city, temp, weatherDesc, weatherIcon, hum)
+	return fmt.Sprintf("City: %s\nTemperature: %g\nWeather: %s %s\nHumidity: %g%%\n",
+											city, temp, weatherDesc, weatherIcon, hum)
 }
 
 func main() {
@@ -103,11 +105,12 @@ func main() {
 	for update := range updates {
 		if update.Message != nil { // If we got a message
 			log.Printf("[%s] %s", update.Message.From.UserName, update.Message.Text)
+			city := url.QueryEscape(update.Message.Text)
 
-			url := fmt.Sprintf("https://api.openweathermap.org/data/2.5/weather?q=%s&appid=%s&units=metric", update.Message.Text, weatherApi)		
-			log.Print(url)
+			link := fmt.Sprintf("https://api.openweathermap.org/data/2.5/weather?q=%s&appid=%s&units=metric", city, weatherApi)		
+			log.Print(link)
 
-			resp, err := http.Get(url)
+			resp, err := http.Get(link)
     	checkErr(err)
 
     	data, err := io.ReadAll(resp.Body)
@@ -131,7 +134,6 @@ func main() {
 			}
 			msg := tgbotapi.NewMessage(update.Message.Chat.ID, text)
 			msg.ReplyToMessageID = update.Message.MessageID
-			bot.Send(msg)
 			_, err = bot.Send(msg)
 			checkErr(err)
 		}
